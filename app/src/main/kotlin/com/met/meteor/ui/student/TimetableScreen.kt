@@ -4,7 +4,6 @@ import com.met.meteor.data.MockClock
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -15,7 +14,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -74,7 +72,6 @@ fun TimetableScreen(nav: NavHostController) {
         subtitle = "Week of ${weekStartDate.dayOfMonth} ${Formats.monthName(weekStartDate.monthValue)}"
     ) {
         var selectedDay by rememberSaveable { mutableIntStateOf(todayDow) }
-        var view by rememberSaveable { mutableStateOf("day") }
 
         DaySelector(
             weekStartDate = weekStartDate,
@@ -84,60 +81,14 @@ fun TimetableScreen(nav: NavHostController) {
             onSelect = { selectedDay = it }
         )
 
-        Spacer(Modifier.height(12.dp))
-
-        ViewSegmented(view, onView = { view = it })
-
         Spacer(Modifier.height(14.dp))
 
-        if (view == "week") {
-            WeekOverview(
-                weekStartDate,
-                sessions,
-                todayDow,
-                nav
-            )
-        } else {
-            DayView(
-                selectedDay,
-                sessions,
-                localToday.toString(),
-                nav
-            )
-        }
-    }
-}
-
-@Composable
-private fun ViewSegmented(view: String, onView: (String) -> Unit) {
-    val c = Met.colors
-
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(50))
-            .background(c.surfaceSecondary)
-            .padding(3.dp)
-    ) {
-        listOf("day" to "Day View", "week" to "Week Overview").forEach { (value, label) ->
-            val active = value == view
-
-            Box(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(50))
-                    .background(if (active) c.surface else Color.Transparent)
-                    .clickable { onView(value) }
-                    .padding(vertical = 8.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    label,
-                    style = MetType.Meta,
-                    color = if (active) c.textPrimary else c.textSecondary
-                )
-            }
-        }
+        DayView(
+            selectedDay,
+            sessions,
+            localToday.toString(),
+            nav
+        )
     }
 }
 
@@ -408,135 +359,6 @@ private fun StatusChip(done: Boolean, live: Float?) {
             label,
             style = MetType.SectionLabel.copy(fontSize = 10.sp),
             color = if (live != null) c.onAccent else c.textSecondary
-        )
-    }
-}
-
-@Composable
-private fun WeekOverview(
-    weekStartDate: LocalDate,
-    sessions: List<SessionDto>,
-    todayDow: Int,
-    nav: NavHostController
-) {
-    val c = Met.colors
-
-    Text(
-        "${Formats.monthName(weekStartDate.monthValue).uppercase()} ${weekStartDate.year}",
-        style = MetType.SectionLabel,
-        color = c.textSecondary
-    )
-
-    Spacer(Modifier.height(12.dp))
-
-    (0..6).forEach { day ->
-        val date = weekStartDate.plusDays(day.toLong())
-        val isToday = day == todayDow
-        val labelColor = if (isToday) c.accentStrong else c.textSecondary
-        val daySessions = sessions.filter { it.dayOfWeek == day }.sortedBy { it.startTime }
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Column(Modifier.width(44.dp)) {
-                Text(
-                    Formats.shortDayName(day),
-                    style = MetType.Meta,
-                    color = labelColor
-                )
-
-                Spacer(Modifier.height(2.dp))
-
-                Text(
-                    "${date.dayOfMonth}",
-                    style = MetType.RowTitle,
-                    color = labelColor
-                )
-            }
-
-            if (daySessions.isEmpty()) {
-                Box(
-                    Modifier
-                        .weight(1f)
-                        .clip(RoundedCornerShape(16.dp))
-                        .background(c.surfaceSecondary.copy(alpha = 0.5f))
-                        .padding(horizontal = 14.dp, vertical = 14.dp)
-                ) {
-                    Text(
-                        "Rest day — no sessions",
-                        style = MetType.Caption,
-                        color = c.textSecondary
-                    )
-                }
-            } else {
-                Row(
-                    Modifier
-                        .weight(1f)
-                        .horizontalScroll(rememberScrollState()),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
-                ) {
-                    daySessions.forEach { session ->
-                        WeekSessionCard(
-                            nav,
-                            session,
-                            isToday
-                        )
-                    }
-                }
-            }
-        }
-
-        Spacer(Modifier.height(10.dp))
-    }
-
-    Spacer(Modifier.height(4.dp))
-
-    Text(
-        "Swipe a row sideways to see later sessions in the day.",
-        style = MetType.Caption,
-        color = c.textSecondary
-    )
-}
-
-@Composable
-private fun WeekSessionCard(nav: NavHostController, session: SessionDto, isToday: Boolean) {
-    val c = Met.colors
-
-    Column(
-        Modifier
-            .width(132.dp)
-            .clip(RoundedCornerShape(16.dp))
-            .background(if (isToday) c.accentSubtle else c.surface)
-            .border(
-                1.dp,
-                if (isToday) c.accentStrong else c.border,
-                RoundedCornerShape(16.dp)
-            )
-            .clickable { nav.navigate(Routes.lectureDetail(session.id)) }
-            .padding(12.dp)
-    ) {
-        Text(
-            Formats.clockTime(session.startTime),
-            style = MetType.Meta,
-            color = if (isToday) c.accentStrong else c.textPrimary
-        )
-
-        Spacer(Modifier.height(2.dp))
-
-        Text(
-            session.courseName,
-            style = MetType.RowTitle.copy(fontSize = 13.sp),
-            color = c.textPrimary,
-            maxLines = 2,
-            minLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
-
-        Spacer(Modifier.height(2.dp))
-
-        Text(
-            "${session.courseCode} · ${sessionTypeLabel(session)}",
-            style = MetType.Meta,
-            color = c.textSecondary,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis
         )
     }
 }

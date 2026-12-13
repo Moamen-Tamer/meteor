@@ -32,7 +32,7 @@ fun StudentTabsScreen(nav: NavHostController) {
             when (tab) {
                 0 -> TodayScreen(nav, onSwitchTab = { tab = it })
                 1 -> TimetableScreen(nav)
-                2 -> ProgressScreen(nav)
+                2 -> ProgressScreen()
                 3 -> TasksScreen(nav)
                 else -> ProfileScreen(nav)
             }

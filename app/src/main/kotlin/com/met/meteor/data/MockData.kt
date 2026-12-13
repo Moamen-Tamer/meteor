@@ -619,8 +619,6 @@ object Mock {
             restDay = todaySessions.isEmpty(),
             nextSession = next,
             todaySessions = todaySessions,
-            previousDays = attendance(today.minusDays(11).toString(), today.minusDays(1).toString())
-                .takeLast(7),
             streak = StreakDto(
                 studentId = "241017",
                 currentStreak = 10,

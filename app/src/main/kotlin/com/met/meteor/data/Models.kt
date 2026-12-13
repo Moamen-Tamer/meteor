@@ -45,7 +45,6 @@ data class HomeDto(
     val restDay: Boolean,
     val nextSession: SessionDto? = null,
     val todaySessions: List<SessionDto> = emptyList(),
-    val previousDays: List<AttendanceDayDto> = emptyList(),
     val streak: StreakDto? = null
 )
 

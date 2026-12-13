@@ -19,11 +19,8 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.ChevronLeft
 import androidx.compose.material.icons.outlined.ChevronRight
-import androidx.compose.material.icons.outlined.EventAvailable
-import androidx.compose.material.icons.outlined.Leaderboard
 import androidx.compose.material.icons.outlined.PauseCircle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
@@ -40,16 +37,13 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.navigation.NavHostController
 import com.met.meteor.data.Mock
 import com.met.meteor.data.AttendanceDayDto
 import com.met.meteor.data.Formats
 import com.met.meteor.data.HomeDto
 import com.met.meteor.data.StreakDto
-import com.met.meteor.ui.Routes
 import com.met.meteor.ui.common.MetSpacing
 import com.met.meteor.ui.common.PageScaffold
-import com.met.meteor.ui.common.RowChevron
 import com.met.meteor.ui.theme.Met
 import com.met.meteor.ui.theme.MetType
 import java.time.LocalDate
@@ -84,7 +78,7 @@ private fun fetchMonth(monthKey: String): List<AttendanceDayDto> {
 }
 
 @Composable
-fun ProgressScreen(nav: NavHostController) {
+fun ProgressScreen() {
     val scope = rememberCoroutineScope()
 
     var home by remember { mutableStateOf<HomeDto?>(null) }
@@ -120,7 +114,6 @@ fun ProgressScreen(nav: NavHostController) {
         val h = home
         if (h != null) {
             ProgressContent(
-                nav,
                 h,
                 sessionWeekdays,
                 monthKey,
@@ -133,7 +126,6 @@ fun ProgressScreen(nav: NavHostController) {
 
 @Composable
 private fun ProgressContent(
-    nav: NavHostController,
     home: HomeDto,
     sessionWeekdays: Set<Int>,
     monthKey: String,
@@ -208,113 +200,6 @@ private fun ProgressContent(
         Spacer(Modifier.height(12.dp))
 
         Legend()
-
-        Spacer(Modifier.height(16.dp))
-
-        if (home.previousDays.isEmpty()) {
-            Text(
-                "Your attendance will appear here after your first session.",
-                style = MetType.BodyDefault,
-                color = c.textSecondary
-            )
-        } else {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Text(
-                    "RECENT DAYS",
-                    style = MetType.SectionLabel,
-                    color = c.textSecondary,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Text(
-                    "Last 7",
-                    style = MetType.Caption,
-                    color = c.textSecondary
-                )
-            }
-
-            Spacer(Modifier.height(MetSpacing.headingToContent))
-
-            home.previousDays
-                .sortedByDescending { it.date }
-                .take(7)
-                .forEach { day -> RecentDayRow(day) }
-        }
-
-        Spacer(Modifier.height(MetSpacing.sectionGap))
-
-        Text(
-            "HOW STREAKS WORK",
-            style = MetType.SectionLabel,
-            color = c.textSecondary
-        )
-
-        Spacer(Modifier.height(MetSpacing.headingToContent))
-
-        listOf(
-            Icons.Outlined.EventAvailable to "A day counts when you attend all of its sessions.",
-            Icons.Outlined.Bedtime to "Rest days, days with no lectures, don't break your streak.",
-            Icons.Outlined.PauseCircle to
-                "One missed day a week is held by a pause. It's used automatically on your " +
-                "next missed day, and your week starts on Saturday."
-        ).forEach { (icon, text) ->
-            Row(Modifier.fillMaxWidth().padding(vertical = 10.dp)) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = c.textSecondary,
-                    modifier = Modifier.size(20.dp)
-                )
-
-                Spacer(Modifier.width(12.dp))
-
-                Text(
-                    text,
-                    style = MetType.BodyDefault,
-                    color = c.textSecondary,
-                    modifier = Modifier.weight(1f)
-                )
-            }
-        }
-
-        Spacer(Modifier.height(MetSpacing.sectionGap))
-
-        Text(
-            "RECOGNITION",
-            style = MetType.SectionLabel,
-            color = c.textSecondary
-        )
-
-        LeaderboardRow(nav)
-    }
-}
-
-@Composable
-private fun LeaderboardRow(nav: NavHostController) {
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clickable { nav.navigate(Routes.LEADERBOARD) }
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Icon(
-            Icons.Outlined.Leaderboard,
-            contentDescription = null,
-            tint = Met.colors.textSecondary,
-            modifier = Modifier.size(24.dp)
-        )
-
-        Spacer(Modifier.width(16.dp))
-
-        Text(
-            "Leaderboard",
-            style = MetType.RowTitle,
-            color = Met.colors.textPrimary,
-            modifier = Modifier.weight(1f)
-        )
-
-        RowChevron()
     }
 }
 
@@ -611,64 +496,5 @@ private fun LegendItem(label: String, content: @Composable () -> Unit) {
             style = MetType.Caption,
             color = Met.colors.textSecondary
         )
-    }
-}
-
-@Composable
-private fun daySubtitle(day: AttendanceDayDto): String {
-    val total = day.attendedCount + day.missedCount
-
-    return if (day.status == "attended") {
-        "You attended ${day.attendedCount} of $total sessions."
-    } else {
-        "Missed ${day.missedCount} of $total sessions."
-    }
-}
-
-@Composable
-private fun RecentDayRow(day: AttendanceDayDto) {
-    val c = Met.colors
-
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .padding(vertical = 10.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Column(Modifier.weight(1f)) {
-            Text(
-                Formats.prettyDate(day.date),
-                style = MetType.RowTitle,
-                color = c.textPrimary
-            )
-
-            Text(
-                daySubtitle(day),
-                style = MetType.Caption,
-                color = c.textSecondary
-            )
-        }
-
-        if (day.status == "attended") {
-            Text(
-                "Present",
-                style = MetType.ChipLabel,
-                color = c.success,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(c.successSubtle)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
-        } else {
-            Text(
-                "Missed",
-                style = MetType.ChipLabel,
-                color = c.error,
-                modifier = Modifier
-                    .clip(RoundedCornerShape(50))
-                    .background(c.errorSubtle)
-                    .padding(horizontal = 12.dp, vertical = 6.dp)
-            )
-        }
     }
 }
